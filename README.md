@@ -1,200 +1,142 @@
-# Venny
+# Venny v2
 
-Venny is a set of custom elements used to show Venn/Euler Diagrams on a web page. These Web Components are framework indepenedent and can easily be used with any framework or in markdown. 
+**Zero-dependency declarative, algorithmic, and interactive Venn & Euler diagrams for the modern web.**
 
-Venny is based on [venn.js](https://github.com/benfred/venn.js/) which provides the algorithms to layout area proportional Venn and Euler diagrams. 
+Venny v2 is a ground-up clean-slate engine built in pure TypeScript with **zero runtime dependencies**, offering both framework-agnostic Web Components (`<venn-diagram>`, `<venn-set>`, `<venn-zone>`) and a tree-shakeable headless core (`venny/core`) for Node, SSR, React, Vue, Svelte, or custom renderers.
 
-_Venny is good for area proportional diagrams with as many sets but not very good when the intersections are of more than three sets._
+---
 
+## Highlights
 
-## Usage
+- **Exact Analytical-Gradient Layout Engine**: Replaces derivative-free Nelder-Mead with exact closed-form Reynolds-transport Jacobians + smooth barrier continuation + **Levenberg-Marquardt** over flat `Float64Array` buffers (with connected-component pre-splitting, warm-starting, and Procrustes mental-map stability).
+- **Multi-Primitive Geometry**:
+  - `shape="circle"` — analytical LM circles
+  - `shape="ellipse"` — area-preserving rotated ellipses (`rx = r·e^η`, `ry = r·e^-η`) with exact conic quartic intersection & 5-parameter analytical gradients
+  - `shape="organic"` — **Semi-Discrete Optimal Transport** (Laguerre/Power diagrams) + smooth contours achieving **< 0.1% area error** on arbitrary 4–6+ set specifications
+  - `mode="venn"` (`shape="template"`) — exact topological templates guaranteeing all $2^N - 1$ non-empty regions: Venn 4-ellipse (**15/15**), Branko Grünbaum 5-ellipse (**31/31**), and A.W.F. Edwards 6-set polar cogwheels (**63/63**)
+- **Exact Planar Arrangement (DCEL)**: Extracts every atomic disjoint face (including holes for nested subsets) with exact SVG arc paths, enabling independent zone styling, selection, exploded shards, and Boolean algebra highlighting.
+- **Anisotropic Polylabel + Curved Leader Callouts**: Quadtree branch-and-bound label placement tuned to label aspect ratios, with collision-free curved Bézier exterior callouts for sliver regions.
+- **4 Input Paradigms**: Exclusive counts (`input-mode="exclusive"`), inclusive overlaps (`input-mode="inclusive"` via Möbius inversion + infeasibility repair), raw item lists/records (`input-mode="items"`), and a compact Mermaid-style DSL.
+- **Pluggable Renderers & Fallback Views**:
+  - `renderer="svg"` — crisp vector SVG with perceptual OKLab pigment blending, bivariate choropleth encoding, and CVD-safe themes/patterns
+  - `renderer="sketchy"` — built-in zero-dep hand-drawn whiteboard renderer (`hachure`, `cross-hatch`, `dots`, `zigzag`, `solid`) + optional `roughAdapter` hook for external `roughjs`
+  - `renderer="swarm"` — dot-matrix particle-packed Venn rendering individual items inside their exact atomic regions
+  - `view="upset"` & `view="linear"` — automatic or manual UpSet and Linear Diagram views from the exact same data
+- **Rich Interactivity & Accessibility**:
+  - Atomic multi-select (form-associated via `ElementInternals` + CSS `:state(...)` & `::part(...)`)
+  - Boolean expression & SQL JOIN highlighting (`query="A LEFT ANTI JOIN B"`) + reverse SQL/Boolean/JS/Python code generation
+  - Bayesian conditional probability mode (`mode="probability"`, `condition-on="B"`)
+  - Direct manipulation (`editable` — drag/resize circles to compute live areas)
+  - Drag-and-drop item sorting (`sortable`), exploded atomic view (`exploded`), wheel zoom/pan (`zoomable`), `toSVG()` / `toPNG()` / `toJSON()` / `describe()`, and WCAG 2.2 keyboard navigation & ARIA roles.
 
-In your HTML you can import the library and just use the `venn-` elements in your HTML
+---
 
-For example:
+## Quick Start
+
+### 1. Declarative HTML
+
 ```html
-<script type="module" src="https://unpkg.com/venny?module"></script>
+<script type="module" src="./dist/venny.esm.js"></script>
 
-<venn-diagram>
-  <venn-set name="A" label="Apples"></venn-set>
-  <venn-set name="B" label="Oranges"></venn-set>
-  <venn-n sets="A B" label="Fruit"></venn-n>
+<venn-diagram input-mode="exclusive" show-counts selectable>
+  <venn-set name="A" label="Web" size="24"></venn-set>
+  <venn-set name="B" label="Mobile" size="18"></venn-set>
+  <venn-set name="C" label="Desktop" size="14"></venn-set>
+  <venn-zone sets="A B" size="9"></venn-zone>
+  <venn-zone sets="B C" size="6"></venn-zone>
+  <venn-zone sets="A C" size="5"></venn-zone>
+  <venn-zone sets="A B C" size="4" label="All"></venn-zone>
 </venn-diagram>
 ```
 
-will create:
-
-![Venn diagram example](https://user-images.githubusercontent.com/833927/142365349-bd5ca46d-7c3b-41cd-98ee-94848c4f6094.png)
-
-
-You can also import Venny in your JavaScript project from NPM
-
-```
-npm install venny -s
-```
-
-### Styling & Interactivity
-
-Venny components expose CSS properties to let you control the styling of the section. See more in the [Styling section](#styling).
-
-Since these components are just DOM Nodes, you can add click and other handlers to them as you would add to any other node. 
-
-### Usage Examples
-
-More usage and examples on this website: [Venny Website](https://pshihn.github.io/venn/)
-
-## Documentation 
-
-Venny is a set of **three components**: `venn-diagram` is the container. `venn-set` represents a set or, visually a circle. `venn-n` describes intersection of sets. 
-
-### venn-diagram
-
-This is the outer-most element for any diagram. It sets the size of the diagram. The default size is `600px x 350px`. These values can be set as properties or via atttributes to the node. These properties/attributes are reactive. When set, the diagram will recalculate the sizes of the shapes. 
+### 2. Raw Items & Particle Swarm Mode
 
 ```html
-<venn-diagram width="400" height="200">
-  <venn-set name="A"></venn-set>
+<venn-diagram input-mode="items" renderer="swarm" selectable>
+  <venn-set name="FE" label="Frontend" items="Ada, Lin, Sam, Kai"></venn-set>
+  <venn-set name="BE" label="Backend" items="Lin, Sam, Max, Zoe"></venn-set>
+  <venn-set name="UX" label="Design" items="Ada, Sam, Nia"></venn-set>
 </venn-diagram>
 ```
 
-```javascript
-const vd = document.querySelector('venn-diagram');
-vd.width = 400;
-vd.height = 200;
-```
-
-### venn-set
-
-This element represents a single Set. It must have a `name` property. You can also set a `label` property which gets displayed in the diagram. 
-
-Circles corresponding to each set are sized based on the `size` property which has a numeric value. If no `size` is set, it is assumed that the set's size is `10`.
+### 3. Compact Venny DSL + Sketchy Renderer
 
 ```html
-<venn-diagram>
-  <venn-set name="A" label="Apples" size="20"></venn-set>
-  <venn-set name="B" label="Bananas" size="10"></venn-set>
+<venn-diagram renderer="sketchy" fill-style="hachure" theme="chalkboard" animate-draw>
+  <script type="text/venn">
+    @mode exclusive
+    A "Fast" = 20
+    B "Good" = 20
+    C "Cheap" = 20
+    A & B "Expensive" = 8
+    B & C "Slow" = 8
+    A & C "Buggy" = 8
+    A & B & C "Unicorn" = 2
+  </script>
 </venn-diagram>
 ```
 
-![Venn Diagram with differrnt sized sets](https://user-images.githubusercontent.com/833927/142366532-ed00c3c0-16f9-4f18-a10e-1c7b5bafe818.png)
-
-
-### venn-n
-
-This element represents the intersection of two or more sets. The intersecting sets are specified in the `sets` property, which is a list of *space separated* set namnes.
-Like a set, the intersection can alsoe have a `label` and a `size`. The `size` property indicates how much the sets are intersecting. e.g. two sets each of size 10, can have 5 elements in the intersection or just 1.
+### 4. Nested Subsets
 
 ```html
-<venn-diagram>
-  <venn-set name="A"></venn-set>
-  <venn-set name="B"></venn-set>
-  <venn-n sets="A B" size="5" label="Five"></venn-n>
-</venn-diagram>
-
-<venn-diagram>
-  <venn-set name="A"></venn-set>
-  <venn-set name="B"></venn-set>
-  <venn-n sets="A B" size="1" label="One"></venn-n>
-</venn-diagram>
-```
-
-![Screen Shot 2021-11-17 at 10 58 04 PM](https://user-images.githubusercontent.com/833927/142367366-494f134c-6a59-4e3f-a117-76577b375562.png)
-![Screen Shot 2021-11-17 at 10 57 52 PM](https://user-images.githubusercontent.com/833927/142367386-fc28c2de-6ac0-4dcc-b91f-13f899ca81a2.png)
-
-
-Normally when more than two sets are intersecting, you should declare all possible intersections but it is not necessary. e.g. If three sets are intersecting, you can just provide one intersection for sets `A, B, C`. Venny will automatically assume values for intersections of `A, B` `B, C` and `A, C`. 
-
-```html
-<venn-diagram>
-  <venn-set name="A"></venn-set>
-  <venn-set name="B"></venn-set>
-  <venn-set name="C"></venn-set>
-  <venn-n sets="A B C"></venn-n>
-</venn-diagram>
-```
-![Screen Shot 2021-11-17 at 11 01 17 PM](https://user-images.githubusercontent.com/833927/142367951-bed31784-289f-42ad-9a8e-ff9e05c2d017.png)
-
-Or you can be specific 
-
-```html
-<venn-diagram>
-  <venn-set name="A"></venn-set>
-  <venn-set name="B"></venn-set>
-  <venn-set name="C"></venn-set>
-  <venn-n sets="A B C" size="1"></venn-n>
-  <venn-n sets="A B" size="5"></venn-n>
-  <venn-n sets="A C" size="3"></venn-n>
-</venn-diagram>
-```
-![Screen Shot 2021-11-17 at 11 02 07 PM](https://user-images.githubusercontent.com/833927/142368046-b808e127-c4b1-436a-b9e1-fa0ddad015d8.png)
-
-### Nested Sets
-
-When you need to show that a Set is a subset of another one, you can create an intersection expressing that, or you can define the Subset as a child of the parent Set. Venny will automatically generate the intersection of the two.
-
-```html
-<venn-diagram>
-  <venn-set name="A" label="Apples"></venn-set>
-  <venn-set name="B" label="Oranges">
-    <venn-set name="C" label="Lemons">
-      <venn-set name="D" label="Limes"></venn-set>
+<venn-diagram show-counts>
+  <venn-set name="Fruit" size="40">
+    <venn-set name="Citrus" size="18">
+      <venn-set name="Lime" size="6"></venn-set>
     </venn-set>
   </venn-set>
-  <venn-n sets="A B" size="1" label="A+O"></venn-n>
 </venn-diagram>
 ```
-![Screen Shot 2021-11-17 at 11 11 15 PM](https://user-images.githubusercontent.com/833927/142369233-21eb4005-fcec-4a4a-a9e1-605c8a6f565e.png)
 
+### 5. Headless Core API (Node / SSR / Any Framework)
 
-## Styling 
+```ts
+import { layoutVenn, describeDiagram } from 'venny/core';
+import { renderLayout } from 'venny/renderers';
 
-Venny exposes custom CSS properties to style the diagrams. Color, opacity of the set fill, stroke colors can be specified for the normal and the `hover` states. 
+const layout = layoutVenn(
+  {
+    inputMode: 'exclusive',
+    sets: [{ id: 'A', size: 12 }, { id: 'B', size: 9 }, { id: 'C', size: 14 }, { id: 'D', size: 7 }],
+    zones: [
+      { sets: ['A', 'B'], size: 5 },
+      { sets: ['B', 'C'], size: 8 },
+      { sets: ['A', 'B', 'C', 'D'], size: 7 },
+    ],
+  },
+  { shape: 'organic', theme: 'editorial', width: 640, height: 420 },
+);
 
-### Styling Circles
+console.log(layout.diagnostics.diagError); // ~0.0003
+console.log(describeDiagram(layout));
+const svgMarkup = renderLayout(layout, { showCounts: true });
+```
 
-**Fill Color:** A dynamic color is assigned to each circle. But this can be overriden by setting the css property `--venn-circle-[name]-fill` where name is the name of the set in lower-case. e.g. `--venn-circle-apples-fill: red;`
+### 6. Optional External Rough.js Hook
 
-A corersponding property `--venn-hover-[name]-fill` can be set to change the color of the set when the user hovers over the set. 
+Venny ships a zero-dependency sketchy renderer out of the box, and also accepts a native `roughjs` generator if you already use it:
 
-**Fill Opacity:** By default all circles are filled with an opacity of `0.25`. Having a translucent fill easily shows the intersections between the sets. However the default value of this can be set by setting the `--venn-circle-fill-opacity` property. To change the fill opacity only of a specific set you can set the `--venn-circle-[name]-fill-opacity` property by substituting `[name]` with the name of the set in lower-case. 
+```ts
+import rough from 'roughjs';
+const diagram = document.querySelector('venn-diagram')!;
+diagram.renderer = 'sketchy';
+diagram.roughAdapter = rough.svg(document.createElementNS('http://www.w3.org/2000/svg', 'svg'));
+```
 
-Corresponding hover properties are `--venn-hover-circle-fill-opacity` and `--venn-hover-circle-[name]-fill-opacity` to change the opacity on hover. 
+---
 
-**Stroke:** Circles are not drawn without any stroke (outline). But circle stroke color, size can be set using following properties:
+## Development & Studio Demo
 
-`--venn-circle-stroke` to set the color of the stroke of all circles. `--venn-circle-[name]-stroke` to set the stroke color of a specific set. 
+```bash
+npm install
+npm run dev        # Launches the interactive Venny v2 Studio via Vite with live HMR
+npm run typecheck
+npm test
+npm run build
+```
 
-`--venn-circle-stroke-width` to set the width of the stroke of all circles. `--venn-circle-[name]-stroke-width` to set the stroke width of a specific set. 
+Run `npm run dev` (or `npm run demo`) to launch the interactive **Venny v2 Studio** (`demo/index.html`) directly from live TypeScript source with Vite HMR (all presets, live DSL editor, SQL/Boolean query builder, drag-and-drop sorting lab, Reverse Venn drag/resize lab, and animated time-series morphing).
 
-Replace `--venn-` with `--venn-hover-` in these styles to set these when hovered. 
+## License
 
-### Styling Intersections
-
-Intersection strokes can be set using `--venn-intersection-stroke` and `--venn-intersection-stroke-width` prroperties. 
-
-To set stroke on a specific intersection specify the intersecting set names in lower case, separated by a `-`
-e.g. `--venn-intersection-a-b-stroke` sets the stroke color only of the intersection of Sets A and B.
-
-Replace `--venn-` with `--venn-hover-` in these styles to set these when hovered. 
-
-### Styling Labels
-
-By default labels use the same color as their corresponding sets but with full opacity. Intersection labels are black by default. 
-
-`--venn-label-color` can be set to set the color of all labels. 
-
-`--venn-label-[name]-color` to set the label color of a specific set or intersection. e.g `--venn-label-a-b-color` sets the label color of the intersection of sets A, B
-
-Following properties cannot be set on a set specifc levl at the moment:
-
-`--venn-label-size` sets the font size of the label.
-
-`--venn-label-font-family` sets which Font you'd like to use for the labels.
-
-`--venn-label-font-weight` sets the font weight which defaults to normal / 400. 
-
-## Sponsor
-
-If you like my whimsical open source projects like this one, you can show some love by sponsoring me https://github.com/sponsors/pshihn 
-Or just Tweet at me to show your love, that's equally appreciated :)
-
+MIT © Preet Shihn

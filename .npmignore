@@ -1,8 +1,8 @@
 node_modules
 src
-lib
+tests
 demo
-dist
+scripts
 tsconfig.json
-rollup.config.json
-.eslintrsc.json
+vite.config.ts
+vitest.config.ts

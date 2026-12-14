@@ -1,0 +1,754 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Venny v2 — Interactive Venn &amp; Euler Studio</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #2563eb;
+      --accent-soft: #eff6ff;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.5;
+    }
+    header {
+      padding: 28px 24px 16px;
+      max-width: 1320px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 28px;
+      letter-spacing: -0.03em;
+    }
+    header .badge {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-left: 8px;
+      vertical-align: middle;
+    }
+    header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 14.5px;
+    }
+    main {
+      max-width: 1320px;
+      margin: 0 auto;
+      padding: 0 24px 64px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 140ms ease;
+    }
+    .preset-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .preset-btn.active {
+      background: var(--accent);
+      color: #ffffff;
+      border-color: var(--accent);
+    }
+    .studio-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+      gap: 20px;
+      align-items: start;
+    }
+    @media (max-width: 960px) {
+      .studio-grid { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 14px;
+      align-items: center;
+    }
+    .ctrl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    select, input[type="text"], textarea {
+      font: inherit;
+      color: var(--text);
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 9px;
+      font-size: 12.5px;
+    }
+    textarea {
+      width: 100%;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      min-height: 150px;
+      resize: vertical;
+      padding: 10px;
+    }
+    .toggle-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .toggle-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+      background: #fff;
+      user-select: none;
+    }
+    .toggle-pill input { margin: 0; }
+    .stage-wrap {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      background: #fff;
+      min-height: 430px;
+    }
+    .query-bar {
+      display: flex;
+      gap: 8px;
+      margin-top: 12px;
+      flex-wrap: wrap;
+    }
+    .query-bar input { flex: 1; min-width: 200px; }
+    .btn {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .btn-primary:hover { background: #1d4ed8; color: #fff; }
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .metric-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .metric-box .k { font-size: 11px; color: var(--muted); }
+    .metric-box .v { font-size: 16px; font-weight: 700; }
+    .insight-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--accent-soft);
+      color: #1e3a8a;
+      font-size: 12.5px;
+    }
+    .code-out {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11.5px;
+      white-space: pre-wrap;
+      margin-top: 8px;
+      overflow-x: auto;
+    }
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      letter-spacing: -0.01em;
+    }
+    .labs-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+      gap: 20px;
+    }
+    .chip-tray {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+      min-height: 36px;
+    }
+    .drag-chip {
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: #eff6ff;
+      border: 1px solid #bfdbfe;
+      color: #1e40af;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: grab;
+    }
+    .drag-chip:active { cursor: grabbing; }
+    .timeline-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .timeline-bar input[type="range"] { flex: 1; }
+    .live-readout {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>Venny <span class="badge">v2.0 Studio</span></h1>
+      <p>Zero-dependency declarative &amp; interactive Venn/Euler diagrams — analytical LM circles &amp; ellipses, exact DCEL atomic zones, Optimal-Transport organic blobs, Sketchy &amp; Swarm renderers.</p>
+    </div>
+    <div style="display:flex;gap:8px;">
+      <button class="btn" id="btn-export-svg">Download SVG</button>
+      <button class="btn" id="btn-export-png">Download PNG</button>
+      <button class="btn" id="btn-reset-zoom">Reset Zoom</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Preset Picker -->
+    <div class="presets" id="preset-bar"></div>
+
+    <!-- Main Interactive Studio -->
+    <section class="studio-grid">
+      <div class="card">
+        <div class="toolbar">
+          <label class="ctrl">Shape
+            <select id="ctrl-shape">
+              <option value="auto">Auto</option>
+              <option value="circle">Circle (LM)</option>
+              <option value="ellipse">Ellipse (LM)</option>
+              <option value="organic">Organic (0% OT)</option>
+              <option value="template">Template (Venn)</option>
+            </select>
+          </label>
+          <label class="ctrl">View
+            <select id="ctrl-view">
+              <option value="diagram">Diagram</option>
+              <option value="auto">Auto</option>
+              <option value="upset">UpSet Plot</option>
+              <option value="linear">Linear Diagram</option>
+            </select>
+          </label>
+          <label class="ctrl">Renderer
+            <select id="ctrl-renderer">
+              <option value="svg">Crisp SVG</option>
+              <option value="sketchy">Sketchy (Hand-Drawn)</option>
+              <option value="swarm">Swarm (Dot-Matrix)</option>
+            </select>
+          </label>
+          <label class="ctrl">Fill Style
+            <select id="ctrl-fill-style">
+              <option value="hachure">Hachure</option>
+              <option value="cross-hatch">Cross-Hatch</option>
+              <option value="dots">Dots</option>
+              <option value="zigzag">Zigzag</option>
+              <option value="solid">Solid</option>
+            </select>
+          </label>
+          <label class="ctrl">Theme
+            <select id="ctrl-theme">
+              <option value="default">Default</option>
+              <option value="editorial">Editorial</option>
+              <option value="vibrant">Vibrant</option>
+              <option value="pastel">Pastel</option>
+              <option value="blueprint">Blueprint</option>
+              <option value="chalkboard">Chalkboard</option>
+              <option value="academic">Academic Print</option>
+              <option value="okabe-ito">Okabe-Ito (CVD)</option>
+              <option value="tol">Paul Tol (CVD)</option>
+              <option value="viridis">Viridis</option>
+            </select>
+          </label>
+          <label class="ctrl">Blend
+            <select id="ctrl-blend">
+              <option value="pigment">Pigment (OKLab)</option>
+              <option value="alpha">Alpha</option>
+              <option value="multiply">Multiply</option>
+              <option value="screen">Screen</option>
+              <option value="choropleth">Choropleth</option>
+            </select>
+          </label>
+          <label class="ctrl">Condition on
+            <select id="ctrl-condition"><option value="">None</option></select>
+          </label>
+        </div>
+
+        <div class="toggle-row">
+          <label class="toggle-pill"><input type="checkbox" id="chk-counts" checked /> Counts</label>
+          <label class="toggle-pill"><input type="checkbox" id="chk-percent" /> Percent</label>
+          <label class="toggle-pill"><input type="checkbox" id="chk-exploded" /> Exploded</label>
+          <label class="toggle-pill"><input type="checkbox" id="chk-editable" /> Editable (Drag/Resize)</label>
+          <label class="toggle-pill"><input type="checkbox" id="chk-patterns" /> CVD Patterns</label>
+          <label class="toggle-pill"><input type="checkbox" id="chk-diag" /> Fit-Error Overlay</label>
+          <label class="toggle-pill"><input type="checkbox" id="chk-zoom" checked /> Zoom/Pan</label>
+        </div>
+
+        <div class="stage-wrap">
+          <venn-diagram
+            id="studio-venn"
+            width="740"
+            height="460"
+            selectable
+            zoomable
+            show-counts
+          ></venn-diagram>
+        </div>
+
+        <!-- Boolean / SQL Query Bar -->
+        <div class="query-bar">
+          <input
+            type="text"
+            id="query-input"
+            placeholder="Highlight Boolean or SQL JOIN: e.g. (A | B) & !C  or  A LEFT ANTI JOIN B"
+          />
+          <button class="btn btn-primary" id="btn-run-query">Highlight</button>
+          <button class="btn" id="btn-clear-query">Clear</button>
+        </div>
+
+        <div class="metrics-grid">
+          <div class="metric-box"><div class="k">Shape / View</div><div class="v" id="stat-shape">—</div></div>
+          <div class="metric-box"><div class="k">Max Fit Error</div><div class="v" id="stat-error">—</div></div>
+          <div class="metric-box"><div class="k">Stress</div><div class="v" id="stat-stress">—</div></div>
+          <div class="metric-box"><div class="k">Solve Time</div><div class="v" id="stat-time">—</div></div>
+        </div>
+        <div class="insight-box" id="insight-text">Loading diagram summary…</div>
+      </div>
+
+      <!-- Right Sidebar: DSL Editor + Reverse Query Generator -->
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div class="card">
+          <h2 class="section-title">Live Venny DSL Editor</h2>
+          <textarea id="dsl-editor" spellcheck="false"></textarea>
+          <div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:11.5px;color:var(--muted);">Click atomic zones on the diagram (Shift-click for multi-select)</span>
+            <button class="btn btn-primary" id="btn-apply-dsl">Apply DSL</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2 class="section-title">Selection → Query &amp; Code Generator</h2>
+          <div style="font-size:12px;color:var(--muted);" id="sel-summary">Click any atomic zone to generate Boolean, SQL, JS &amp; Python code.</div>
+          <div class="code-out" id="code-output">-- Click a zone in the diagram --</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive Mini-Labs -->
+    <section class="labs-grid">
+      <!-- Lab 1: Drag-and-Drop Item Sorting -->
+      <div class="card">
+        <h2 class="section-title">Interactive Lab 1: Drag-and-Drop Item Sorting</h2>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
+          Drag a team member chip onto any circle or intersection to classify them live:
+        </p>
+        <div class="chip-tray" id="sort-tray"></div>
+        <venn-diagram
+          id="sort-venn"
+          width="480"
+          height="300"
+          renderer="swarm"
+          sortable
+          selectable
+          show-counts
+        ></venn-diagram>
+        <div class="live-readout" id="sort-log">Drop any chip into the circles above.</div>
+      </div>
+
+      <!-- Lab 2: Reverse Venn Direct Manipulation -->
+      <div class="card">
+        <h2 class="section-title">Interactive Lab 2: "Reverse Venn" (Drag &amp; Resize)</h2>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
+          Drag center dots to move sets or white rim handles to resize — watch exact live intersection areas recompute at 60fps:
+        </p>
+        <venn-diagram
+          id="reverse-venn"
+          width="480"
+          height="300"
+          shape="circle"
+          editable
+          show-counts
+          show-percent
+          theme="editorial"
+        >
+          <venn-set name="Design" size="25"></venn-set>
+          <venn-set name="Engineering" size="25"></venn-set>
+          <venn-zone sets="Design Engineering" size="8"></venn-zone>
+        </venn-diagram>
+        <div class="live-readout" id="reverse-readout">Drag a handle to compute live areas…</div>
+      </div>
+
+      <!-- Lab 3: Animated Time-Series Cohort Morphing -->
+      <div class="card">
+        <h2 class="section-title">Interactive Lab 3: Time-Series Morphing (Warm-Start)</h2>
+        <p style="margin:0 0 10px;font-size:13px;color:var(--muted);">
+          Scrub quarters to watch customer cohorts smoothly morph with Procrustes mental-map stability:
+        </p>
+        <div class="timeline-bar">
+          <button class="btn btn-primary" id="btn-play-timeline">Play</button>
+          <input type="range" id="timeline-slider" min="0" max="3" step="1" value="0" />
+          <strong id="timeline-label" style="font-size:13px;min-width:54px;">Q1</strong>
+        </div>
+        <venn-diagram
+          id="timeline-venn"
+          width="480"
+          height="300"
+          shape="circle"
+          show-counts
+          theme="vibrant"
+        ></venn-diagram>
+      </div>
+    </section>
+  </main>
+
+  <script type="module">
+    import '../dist/venny.esm.js';
+
+    const PRESETS = [
+      {
+        name: '3-Set Pigment',
+        attrs: { shape: 'circle', view: 'diagram', renderer: 'svg', mode: 'euler', theme: 'default', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode exclusive\nA "Web" = 24\nB "Mobile" = 18\nC "Desktop" = 14\nA & B = 9\nB & C = 6\nA & C = 5\nA & B & C "All Platforms" = 4`,
+      },
+      {
+        name: '4-Set Ellipses',
+        attrs: { shape: 'ellipse', view: 'diagram', renderer: 'svg', mode: 'euler', theme: 'editorial', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode inclusive\nA "Python" = 32\nB "TypeScript" = 28\nC "Rust" = 18\nD "Go" = 16\nA & B = 10\nB & C = 7\nC & D = 5\nA & D = 6\nA & B & C = 3`,
+      },
+      {
+        name: '4-Set Organic (0% Error)',
+        attrs: { shape: 'organic', view: 'diagram', renderer: 'svg', mode: 'euler', theme: 'vibrant', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode exclusive\nA "Search" = 12\nB "Social" = 9\nC "Email" = 14\nD "Direct" = 7\nA & B = 5\nA & C = 4\nA & D = 6\nB & C = 8\nB & D = 3\nC & D = 5\nA & B & C & D "Omni" = 7`,
+      },
+      {
+        name: '5-Set Grünbaum Ellipses',
+        attrs: { shape: 'template', view: 'diagram', renderer: 'svg', mode: 'venn', theme: 'pastel', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode exclusive\nA = 10\nB = 10\nC = 10\nD = 10\nE = 10`,
+      },
+      {
+        name: '6-Set Edwards Cogwheels',
+        attrs: { shape: 'template', view: 'diagram', renderer: 'svg', mode: 'venn', theme: 'okabe-ito', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode exclusive\nA = 10\nB = 10\nC = 10\nD = 10\nE = 10\nF = 10`,
+      },
+      {
+        name: 'Sketchy Whiteboard',
+        attrs: { shape: 'circle', view: 'diagram', renderer: 'sketchy', mode: 'euler', theme: 'chalkboard', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode exclusive\nA "Fast" = 20\nB "Good" = 20\nC "Cheap" = 20\nA & B "Expensive" = 8\nB & C "Slow" = 8\nA & C "Buggy" = 8\nA & B & C "Unicorn" = 2`,
+      },
+      {
+        name: 'Team Swarm (Raw Items)',
+        attrs: { shape: 'circle', view: 'diagram', renderer: 'swarm', mode: 'euler', theme: 'default', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode items\nFE "Frontend" : Ada, Lin, Sam, Kai, Bea, Rio, Uma, Fin, Lux, Noa, Sol, Eli\nBE "Backend" : Lin, Sam, Max, Zoe, Ira, Rio, Dev, Owen, Mia, Eli, Gus\nUX "Design" : Ada, Sam, Nia, Lux, Ava, Ivy, Leo, Eli`,
+      },
+      {
+        name: 'Bayesian Probability',
+        attrs: { shape: 'circle', view: 'diagram', renderer: 'svg', mode: 'probability', theme: 'editorial', blend: 'pigment', query: '', 'condition-on': 'Pos' },
+        dsl: `@mode exclusive\n@universe 1000 "Screened Population"\nDisease "Has Condition" = 15\nPos "Tests Positive" = 85\nDisease & Pos "True Pos" = 95`,
+      },
+      {
+        name: 'Bivariate Choropleth',
+        attrs: { shape: 'circle', view: 'diagram', renderer: 'svg', mode: 'euler', theme: 'default', blend: 'choropleth', query: '', 'condition-on': '' },
+        dsl: `@mode exclusive\nFree "Free Tier" = 40 metric=2.1\nMobile "Mobile App" = 28 metric=4.8\nTrial "Pro Trial" = 18 metric=6.4\nFree & Mobile = 14 metric=5.5\nMobile & Trial = 11 metric=8.2\nFree & Trial = 8 metric=7.1\nFree & Mobile & Trial "Power" = 6 metric=9.8`,
+      },
+      {
+        name: 'SQL JOIN Explorer',
+        attrs: { shape: 'circle', view: 'diagram', renderer: 'svg', mode: 'euler', theme: 'blueprint', blend: 'screen', query: 'Users LEFT ANTI JOIN Orders', 'condition-on': '' },
+        dsl: `@mode exclusive\nUsers = 34\nOrders = 18\nUsers & Orders "Paying Users" = 26`,
+      },
+      {
+        name: 'UpSet (6 Sets)',
+        attrs: { shape: 'auto', view: 'upset', renderer: 'svg', mode: 'euler', theme: 'default', blend: 'pigment', query: '', 'condition-on': '' },
+        dsl: `@mode exclusive\nA "Chrome" = 22\nB "Safari" = 18\nC "Firefox" = 14\nD "Edge" = 10\nE "Arc" = 8\nF "Brave" = 6\nA & B = 15\nA & C = 11\nA & D = 9\nB & E = 7\nA & B & C = 12\nA & C & F = 5`,
+      },
+    ];
+
+    const venn = document.getElementById('studio-venn');
+    const presetBar = document.getElementById('preset-bar');
+    const dslEditor = document.getElementById('dsl-editor');
+    const queryInput = document.getElementById('query-input');
+    const condSelect = document.getElementById('ctrl-condition');
+
+    const ctrlShape = document.getElementById('ctrl-shape');
+    const ctrlView = document.getElementById('ctrl-view');
+    const ctrlRenderer = document.getElementById('ctrl-renderer');
+    const ctrlFillStyle = document.getElementById('ctrl-fill-style');
+    const ctrlTheme = document.getElementById('ctrl-theme');
+    const ctrlBlend = document.getElementById('ctrl-blend');
+
+    function loadPreset(idx) {
+      const p = PRESETS[idx];
+      document.querySelectorAll('.preset-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      dslEditor.value = p.dsl;
+      ctrlShape.value = p.attrs.shape;
+      ctrlView.value = p.attrs.view;
+      ctrlRenderer.value = p.attrs.renderer;
+      ctrlTheme.value = p.attrs.theme;
+      ctrlBlend.value = p.attrs.blend;
+      queryInput.value = p.attrs.query;
+
+      venn.setAttribute('shape', p.attrs.shape);
+      venn.setAttribute('view', p.attrs.view);
+      venn.setAttribute('renderer', p.attrs.renderer);
+      venn.setAttribute('mode', p.attrs.mode);
+      venn.setAttribute('theme', p.attrs.theme);
+      venn.setAttribute('blend', p.attrs.blend);
+      if (p.attrs.query) venn.setAttribute('query', p.attrs.query);
+      else venn.removeAttribute('query');
+      if (p.attrs['condition-on']) venn.setAttribute('condition-on', p.attrs['condition-on']);
+      else venn.removeAttribute('condition-on');
+
+      venn.clearSelection();
+      venn.dsl = p.dsl;
+      if (p.attrs.query) {
+        setTimeout(() => venn.selectByQuery(p.attrs.query, false), 20);
+      }
+    }
+
+    PRESETS.forEach((p, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'preset-btn';
+      btn.textContent = p.name;
+      btn.onclick = () => loadPreset(i);
+      presetBar.appendChild(btn);
+    });
+
+    // Wire controls
+    ctrlShape.onchange = () => venn.setAttribute('shape', ctrlShape.value);
+    ctrlView.onchange = () => venn.setAttribute('view', ctrlView.value);
+    ctrlRenderer.onchange = () => venn.setAttribute('renderer', ctrlRenderer.value);
+    ctrlFillStyle.onchange = () => venn.setAttribute('fill-style', ctrlFillStyle.value);
+    ctrlTheme.onchange = () => venn.setAttribute('theme', ctrlTheme.value);
+    ctrlBlend.onchange = () => venn.setAttribute('blend', ctrlBlend.value);
+    condSelect.onchange = () => (venn.conditionOn = condSelect.value || null);
+
+    document.getElementById('chk-counts').onchange = (e) => venn.toggleAttribute('show-counts', e.target.checked);
+    document.getElementById('chk-percent').onchange = (e) => venn.toggleAttribute('show-percent', e.target.checked);
+    document.getElementById('chk-exploded').onchange = (e) => venn.toggleAttribute('exploded', e.target.checked);
+    document.getElementById('chk-editable').onchange = (e) => venn.toggleAttribute('editable', e.target.checked);
+    document.getElementById('chk-patterns').onchange = (e) => venn.toggleAttribute('show-patterns', e.target.checked);
+    document.getElementById('chk-diag').onchange = (e) => venn.toggleAttribute('show-diagnostics', e.target.checked);
+    document.getElementById('chk-zoom').onchange = (e) => venn.toggleAttribute('zoomable', e.target.checked);
+
+    document.getElementById('btn-apply-dsl').onclick = () => {
+      venn.dsl = dslEditor.value;
+    };
+    document.getElementById('btn-run-query').onclick = () => {
+      venn.selectByQuery(queryInput.value, true);
+    };
+    document.getElementById('btn-clear-query').onclick = () => {
+      queryInput.value = '';
+      venn.clearSelection();
+    };
+    document.getElementById('btn-reset-zoom').onclick = () => venn.resetZoom();
+
+    document.getElementById('btn-export-svg').onclick = () => {
+      const blob = new Blob([venn.toSVG()], { type: 'image/svg+xml' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'venny-diagram.svg';
+      a.click();
+    };
+    document.getElementById('btn-export-png').onclick = async () => {
+      const blob = await venn.toPNG(2);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'venny-diagram.png';
+      a.click();
+    };
+
+    venn.addEventListener('venn-layout', (e) => {
+      const { layout, diagnostics, description } = e.detail;
+      document.getElementById('stat-shape').textContent = `${layout.shapeUsed} / ${layout.viewUsed}`;
+      document.getElementById('stat-error').textContent = `${(diagnostics.diagError * 100).toFixed(2)}%`;
+      document.getElementById('stat-stress').textContent = diagnostics.stress.toFixed(4);
+      document.getElementById('stat-time').textContent = `${diagnostics.solveTimeMs.toFixed(1)} ms`;
+      document.getElementById('insight-text').textContent = description;
+
+      // Refresh Bayesian condition-on dropdown
+      const prev = venn.conditionOn || '';
+      condSelect.innerHTML = '<option value="">None</option>';
+      for (const s of layout.sets) {
+        const opt = document.createElement('option');
+        opt.value = s.id;
+        opt.textContent = s.label;
+        if (s.id === prev) opt.selected = true;
+        condSelect.appendChild(opt);
+      }
+    });
+
+    venn.addEventListener('venn-select', (e) => {
+      const { keys, queries } = e.detail;
+      const summary = document.getElementById('sel-summary');
+      const code = document.getElementById('code-output');
+      if (keys.length === 0) {
+        summary.textContent = 'Click any atomic zone to generate Boolean, SQL, JS & Python code.';
+        code.textContent = '-- No regions selected --';
+        return;
+      }
+      summary.textContent = `Selected ${keys.length} atomic region(s): ${keys.join(', ')}`;
+      code.textContent = `Math:   ${queries.math}\nBool:   ${queries.boolean}\nPython: ${queries.python}\nJS:     ${queries.javascript}\n\nSQL:\n${queries.sql}`;
+    });
+
+    loadPreset(0);
+
+    // ================= Lab 1: Drag-and-Drop Item Sorting =================
+    const sortVenn = document.getElementById('sort-venn');
+    const sortTray = document.getElementById('sort-tray');
+    const sortLog = document.getElementById('sort-log');
+
+    const sortRecords = [
+      { id: 'Alice', label: 'Alice', sets: ['Frontend', 'Design'], group: 'Senior' },
+      { id: 'Bob', label: 'Bob', sets: ['Frontend', 'Backend'], group: 'Staff' },
+      { id: 'Carol', label: 'Carol', sets: ['Design'], group: 'Mid' },
+      { id: 'Dave', label: 'Dave', sets: ['Backend'], group: 'Senior' },
+      { id: 'Eve', label: 'Eve', sets: ['Frontend', 'Backend', 'Design'], group: 'Staff' },
+    ];
+    const unassigned = ['Frank', 'Grace', 'Hector', 'Iris', 'Jules'];
+
+    function refreshSortLab() {
+      sortVenn.data = {
+        inputMode: 'items',
+        sets: [{ id: 'Frontend' }, { id: 'Backend' }, { id: 'Design' }],
+        records: sortRecords,
+      };
+      sortTray.innerHTML = '';
+      for (const name of unassigned) {
+        const chip = document.createElement('span');
+        chip.className = 'drag-chip';
+        chip.draggable = true;
+        chip.textContent = name;
+        chip.addEventListener('dragstart', (ev) => {
+          ev.dataTransfer.setData('application/json', JSON.stringify({ id: name, label: name }));
+        });
+        sortTray.appendChild(chip);
+      }
+    }
+
+    sortVenn.addEventListener('venn-drop', (e) => {
+      const { item, sets } = e.detail;
+      if (sets.length === 0) {
+        sortLog.textContent = `Dropped ${item.label} outside all sets — try dropping inside a circle!`;
+        return;
+      }
+      const idx = unassigned.indexOf(item.id);
+      if (idx >= 0) unassigned.splice(idx, 1);
+      sortRecords.push({ id: item.id, label: item.label, sets, group: 'New' });
+      sortLog.textContent = `Classified ${item.label} into [${sets.join(' ∩ ')}]!`;
+      refreshSortLab();
+    });
+    refreshSortLab();
+
+    // ================= Lab 2: Reverse Venn Direct Manipulation =================
+    const revVenn = document.getElementById('reverse-venn');
+    const revOut = document.getElementById('reverse-readout');
+    revVenn.addEventListener('venn-change', (e) => {
+      revOut.innerHTML = e.detail.zones
+        .map((z) => `<span><strong>${z.key}</strong>: ${z.size} (${z.percentage.toFixed(1)}%)</span>`)
+        .join('');
+    });
+
+    // ================= Lab 3: Animated Time-Series Cohort Morphing =================
+    const FRAMES = [
+      { label: 'Q1', sets: [{ id: 'Web', size: 42 }, { id: 'iOS', size: 20 }, { id: 'Android', size: 15 }], zones: [{ sets: ['Web', 'iOS'], size: 5 }, { sets: ['Web', 'Android'], size: 4 }, { sets: ['iOS', 'Android'], size: 1 }] },
+      { label: 'Q2', sets: [{ id: 'Web', size: 38 }, { id: 'iOS', size: 28 }, { id: 'Android', size: 20 }], zones: [{ sets: ['Web', 'iOS'], size: 10 }, { sets: ['Web', 'Android'], size: 7 }, { sets: ['iOS', 'Android'], size: 3 }, { sets: ['Web', 'iOS', 'Android'], size: 2 }] },
+      { label: 'Q3', sets: [{ id: 'Web', size: 34 }, { id: 'iOS', size: 35 }, { id: 'Android', size: 26 }], zones: [{ sets: ['Web', 'iOS'], size: 14 }, { sets: ['Web', 'Android'], size: 11 }, { sets: ['iOS', 'Android'], size: 6 }, { sets: ['Web', 'iOS', 'Android'], size: 5 }] },
+      { label: 'Q4', sets: [{ id: 'Web', size: 30 }, { id: 'iOS', size: 42 }, { id: 'Android', size: 34 }], zones: [{ sets: ['Web', 'iOS'], size: 16 }, { sets: ['Web', 'Android'], size: 14 }, { sets: ['iOS', 'Android'], size: 12 }, { sets: ['Web', 'iOS', 'Android'], size: 9 }] },
+    ];
+    const tlVenn = document.getElementById('timeline-venn');
+    const tlSlider = document.getElementById('timeline-slider');
+    const tlLabel = document.getElementById('timeline-label');
+    const tlBtn = document.getElementById('btn-play-timeline');
+    let tlTimer = null;
+
+    function showFrame(idx) {
+      const f = FRAMES[idx];
+      tlLabel.textContent = f.label;
+      tlVenn.data = { inputMode: 'inclusive', sets: f.sets, zones: f.zones };
+    }
+    tlSlider.oninput = () => showFrame(Number(tlSlider.value));
+    tlBtn.onclick = () => {
+      if (tlTimer) {
+        clearInterval(tlTimer);
+        tlTimer = null;
+        tlBtn.textContent = 'Play';
+      } else {
+        tlBtn.textContent = 'Pause';
+        tlTimer = setInterval(() => {
+          const next = (Number(tlSlider.value) + 1) % FRAMES.length;
+          tlSlider.value = String(next);
+          showFrame(next);
+        }, 900);
+      }
+    };
+    showFrame(0);
+  </script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 node_modules
 bin
 lib
-demo
 dist
+.DS_Store
